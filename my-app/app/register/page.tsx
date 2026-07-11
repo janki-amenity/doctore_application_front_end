@@ -4,20 +4,44 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Activity, Mail, Lock, ChevronRight, User, Building, Phone, Globe } from "lucide-react";
+import { authAPI } from "../../services/api";
 
 export default function RegisterPage() {
   const router = useRouter();
   const [role, setRole] = useState("doctor");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleRegister = (e: React.FormEvent) => {
+  const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    // Simulate API call
-    setTimeout(() => {
+    setError("");
+
+    try {
+      const fullName = `${firstName} ${lastName}`.trim();
+      const response = await authAPI.register({ 
+        fullName, 
+        email, 
+        password, 
+        role,
+        department: "General", // Default value
+      });
+      
+      if (response && response.token) {
+        localStorage.setItem("token", response.token);
+      }
+
+      const userRole = response?.user?.role || response?.role || role;
+      router.push(`/dashboard/${userRole}`);
+    } catch (err: any) {
+      setError(err.message || "Failed to create account. Please try again.");
+    } finally {
       setIsLoading(false);
-      router.push(`/dashboard/${role}`);
-    }, 1200);
+    }
   };
 
   return (
@@ -89,6 +113,12 @@ export default function RegisterPage() {
               </p>
             </div>
 
+            {error && (
+              <div className="p-4 mb-4 text-sm text-red-700 bg-red-100/80 rounded-2xl border border-red-200">
+                {error}
+              </div>
+            )}
+
             <form className="space-y-5" onSubmit={handleRegister}>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 {/* First Name */}
@@ -101,6 +131,8 @@ export default function RegisterPage() {
                     <input
                       type="text"
                       required
+                      value={firstName}
+                      onChange={(e) => setFirstName(e.target.value)}
                       className="block w-full pl-11 pr-4 py-3 bg-white/60 border border-gray-200 rounded-2xl text-gray-900 placeholder-gray-400 focus:bg-white focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all duration-300 sm:text-sm"
                       placeholder="Jane"
                     />
@@ -113,6 +145,8 @@ export default function RegisterPage() {
                   <input
                     type="text"
                     required
+                    value={lastName}
+                    onChange={(e) => setLastName(e.target.value)}
                     className="block w-full px-4 py-3 bg-white/60 border border-gray-200 rounded-2xl text-gray-900 placeholder-gray-400 focus:bg-white focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all duration-300 sm:text-sm"
                     placeholder="Doe"
                   />
@@ -129,6 +163,8 @@ export default function RegisterPage() {
                   <input
                     type="email"
                     required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                     className="block w-full pl-11 pr-4 py-3 bg-white/60 border border-gray-200 rounded-2xl text-gray-900 placeholder-gray-400 focus:bg-white focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all duration-300 sm:text-sm"
                     placeholder="jane@hospital.com"
                   />
@@ -168,6 +204,8 @@ export default function RegisterPage() {
                   <input
                     type="password"
                     required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
                     className="block w-full pl-11 pr-4 py-3 bg-white/60 border border-gray-200 rounded-2xl text-gray-900 placeholder-gray-400 focus:bg-white focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all duration-300 sm:text-sm"
                     placeholder="••••••••"
                   />

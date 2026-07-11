@@ -4,20 +4,35 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Activity, Mail, Lock, ChevronRight, User, ShieldCheck } from "lucide-react";
+import { authAPI } from "../../services/api";
 
 export default function LoginPage() {
   const router = useRouter();
   const [role, setRole] = useState("admin");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    // Simulate API call
-    setTimeout(() => {
+    setError("");
+    
+    try {
+      const response = await authAPI.login({ email, password, role });
+      
+      if (response && response.token) {
+        localStorage.setItem("token", response.token);
+      }
+      
+      const userRole = response?.user?.role || response?.role || role;
+      router.push(`/dashboard/${userRole}`);
+    } catch (err: any) {
+      setError(err.message || "Failed to login. Please check your credentials.");
+    } finally {
       setIsLoading(false);
-      router.push(`/dashboard/${role}`);
-    }, 1000);
+    }
   };
 
   return (
@@ -91,6 +106,12 @@ export default function LoginPage() {
               </p>
             </div>
 
+            {error && (
+              <div className="p-4 mb-4 text-sm text-red-700 bg-red-100/80 rounded-2xl border border-red-200">
+                {error}
+              </div>
+            )}
+
             <form className="space-y-5" onSubmit={handleLogin}>
               <div className="space-y-4">
                 <div className="space-y-1.5">
@@ -102,6 +123,8 @@ export default function LoginPage() {
                     <input
                       type="email"
                       required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
                       className="block w-full pl-11 pr-4 py-3.5 bg-white/60 border border-gray-200 rounded-2xl text-gray-900 placeholder-gray-400 focus:bg-white focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all duration-300 sm:text-sm"
                       placeholder="name@hospital.com"
                     />
@@ -117,6 +140,8 @@ export default function LoginPage() {
                     <input
                       type="password"
                       required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
                       className="block w-full pl-11 pr-4 py-3.5 bg-white/60 border border-gray-200 rounded-2xl text-gray-900 placeholder-gray-400 focus:bg-white focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all duration-300 sm:text-sm"
                       placeholder="••••••••"
                     />
